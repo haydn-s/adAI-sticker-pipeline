@@ -1,6 +1,8 @@
 """Integration tests with a tiny stand-in model and synthetic backgrounds (fast, offline)."""
 
 import json
+import pickle
+from pathlib import Path
 
 import pytest
 import torch
@@ -100,6 +102,20 @@ def test_make_sticker_refuses_blocked_target(tmp_path):
     with pytest.raises(BlockedTargetError):
         pipeline.make_sticker(request, tmp_path / "blocked", device="cpu", say=lambda _m: None)
     assert not (tmp_path / "blocked").exists()
+
+
+def test_load_run_refuses_files_that_execute_code(tmp_path):
+    """Run folders get shared, so opening someone else's sticker.pt must never run code."""
+    marker = tmp_path / "executed"
+
+    class Exploit:
+        def __reduce__(self):
+            return Path.touch, (marker,)
+
+    torch.save({"design": Exploit()}, tmp_path / "sticker.pt")
+    with pytest.raises(pickle.UnpicklingError):
+        pipeline.load_run(tmp_path)
+    assert not marker.exists()
 
 
 def test_request_from_dict_ignores_retired_settings():

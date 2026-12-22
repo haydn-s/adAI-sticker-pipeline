@@ -157,7 +157,8 @@ def save_run(result: AttackResult, request: StickerRequest, run_dir: Path) -> No
 
 def load_run(run_dir: str | Path) -> tuple[Sticker, Target, StickerRequest]:
     run_dir = Path(run_dir)
-    state = torch.load(run_dir / "sticker.pt", map_location="cpu", weights_only=False)
+    # Run folders get shared; weights_only refuses files that would execute code when loaded.
+    state = torch.load(run_dir / "sticker.pt", map_location="cpu", weights_only=True)
     state["design"] = _absolute_design(state["design"], run_dir).to_dict()
     sticker = Sticker.from_state(state)
     target = Target(**state["target"])
