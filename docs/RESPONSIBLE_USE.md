@@ -38,8 +38,9 @@ for the live list.
 
 **Free-text targets (CLIP).** CLIP can be pointed at any text label. Free text goes
 through a keyword filter that blocks the categories above plus identity and
-demographic terms and dehumanizing words. Input is limited to six words of letters,
-numbers, spaces, `'` and `-`.
+demographic terms and dehumanizing words. Plurals, hyphens, extra spaces and joined
+words ("firetruck") are caught too. Input is limited to six words of letters, numbers,
+spaces, `'` and `-`.
 
 ## Deliberate scope limits
 

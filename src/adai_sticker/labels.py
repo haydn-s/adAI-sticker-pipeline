@@ -144,8 +144,9 @@ BLOCK_RATIONALE: dict[str, str] = {
     ),
 }
 
-# Free-text targets (CLIP only) are screened with a keyword filter. This is a
-# coarse safeguard, documented as a known limitation: a hosted deployment should
+# Free-text targets (CLIP only) are screened with a keyword filter. List terms in
+# the singular: plurals, hyphens and joined words are matched automatically. This is
+# a coarse safeguard, documented as a known limitation: a hosted deployment should
 # add a proper moderation model in front of it.
 _BLOCKED_TERM_GROUPS: dict[str, list[str]] = {
     "weapons and military equipment": [
@@ -164,7 +165,7 @@ _BLOCKED_TERM_GROUPS: dict[str, list[str]] = {
     ],
     "identity and demographic terms": [
         "race", "racial", "ethnic", "ethnicity", "religion", "religious", "asian",
-        "latino", "latina", "hispanic", "arab", "jewish", "muslim", "christian", "hindu",
+        "latino", "latina", "hispanic", "arab", "jew", "jewish", "muslim", "christian", "hindu",
         "gay", "lesbian", "transgender", "immigrant",
     ],
     "dehumanizing labels": [
@@ -204,6 +205,36 @@ def check_imagenet_target(index: int) -> SafetyDecision:
     return SafetyDecision(False, category, BLOCK_RATIONALE[category])
 
 
+def _normalize(text: str) -> str:
+    """Lowercase, with hyphens and repeated spaces collapsed to single spaces."""
+    return re.sub(r"[\s\-]+", " ", text.lower()).strip()
+
+
+def _term_pattern(term: str) -> re.Pattern[str]:
+    """Match a blocked term as whole words: singular, plural, or joined ("firetruck")."""
+    *first, last = _normalize(term).split(" ")
+    forms = {last, last + "s"}
+    if re.search(r"(s|x|z|ch|sh)$", last):
+        forms.add(last + "es")
+    if re.search(r"[^aeiou]y$", last):
+        forms.add(last[:-1] + "ies")
+    if last.endswith("f"):
+        forms.add(last[:-1] + "ves")
+    if last.endswith("man"):
+        forms.add(last[:-3] + "men")
+    words = [re.escape(w) for w in first] + [f"(?:{'|'.join(re.escape(f) for f in sorted(forms))})"]
+    return re.compile(rf"\b{' ?'.join(words)}\b")
+
+
+@lru_cache(maxsize=1)
+def _blocked_patterns() -> tuple[tuple[str, re.Pattern[str]], ...]:
+    """(category, pattern) for every blocked keyword and every blocked ImageNet class name."""
+    classes = imagenet_classes()
+    terms = [(cat, term) for cat, group in _BLOCKED_TERM_GROUPS.items() for term in group]
+    terms += [(cat, classes[idx]) for idx, cat in blocked_imagenet_indices().items()]
+    return tuple((cat, _term_pattern(term)) for cat, term in terms)
+
+
 def check_free_text_target(text: str) -> SafetyDecision:
     cleaned = text.strip().lower()
     if not cleaned:
@@ -216,18 +247,13 @@ def check_free_text_target(text: str) -> SafetyDecision:
         return SafetyDecision(
             False, "invalid", f"Free-text targets are limited to {MAX_FREE_TEXT_WORDS} words."
         )
-    for category, terms in _BLOCKED_TERM_GROUPS.items():
-        for term in terms:
-            if re.search(rf"\b{re.escape(term)}\b", cleaned):
-                reason = BLOCK_RATIONALE.get(
-                    category, "Targets that reference identity groups could be used to demean people."
-                )
-                return SafetyDecision(False, category, reason)
-    # Free text that names a blocked ImageNet class is blocked too.
-    classes = imagenet_classes()
-    for idx, category in blocked_imagenet_indices().items():
-        if re.search(rf"\b{re.escape(classes[idx].lower())}\b", cleaned):
-            return SafetyDecision(False, category, BLOCK_RATIONALE[category])
+    normalized = _normalize(cleaned)
+    for category, pattern in _blocked_patterns():
+        if pattern.search(normalized):
+            reason = BLOCK_RATIONALE.get(
+                category, "Targets that reference identity groups could be used to demean people."
+            )
+            return SafetyDecision(False, category, reason)
     return SafetyDecision(True)
 
 

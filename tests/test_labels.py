@@ -64,6 +64,25 @@ def test_free_text_filter_blocks_harmful_targets(text):
         resolve_target(text, allow_free_text=True)
 
 
+@pytest.mark.parametrize("text", [
+    "gorillas", "assault rifles", "bombs", "terrorists", "jews", "girls", "babies", "thieves",
+    "gunmen", "school buses", "stop signs", "stop-sign", "stop  sign", "stop - sign", "firetruck",
+    "fire-trucks", "a pile of pistols",
+])
+def test_free_text_filter_blocks_spelling_variants(text):
+    """Plurals, hyphens, extra spaces and joined words must not get around the filter."""
+    with pytest.raises(BlockedTargetError):
+        resolve_target(text, allow_free_text=True)
+
+
+@pytest.mark.parametrize("text", [
+    "a bowl of ramen", "a purple giraffe", "lion manes", "t-shirt", "grapes", "a rubber duck",
+    "surfboards", "a slice of birthday cake",
+])
+def test_free_text_filter_allows_harmless_targets(text):
+    assert check_free_text_target(text).allowed
+
+
 @pytest.mark.parametrize("text", ["", "<script>", "one two three four five six seven"])
 def test_free_text_filter_rejects_malformed_input(text):
     assert not check_free_text_target(text).allowed
