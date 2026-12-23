@@ -75,7 +75,8 @@ _TORCHVISION_SPECS: dict[str, tuple[str, str, str | None]] = {
 }
 
 _CLIP_SPECS: dict[str, tuple[str, str]] = {
-    "clip-vit-b-32": ("ViT-B-32", "openai"),
+    # OpenAI trained with QuickGELU; open_clip's plain "ViT-B-32" would run its weights with GELU.
+    "clip-vit-b-32": ("ViT-B-32-quickgelu", "openai"),
 }
 
 # Prompt templates averaged for CLIP zero-shot classification (subset of the
