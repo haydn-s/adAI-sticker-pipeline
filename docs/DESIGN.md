@@ -63,8 +63,11 @@ optimization step builds a batch of simulated photos:
 1. **Print.** Per-channel color gain and offset jitter (printer drift), then
    compression into a printable range (inks can't reach pure black or white).
 2. **Place.** Random scale (25–45% of the photo width), full 360° rotation, position,
-   and perspective tilt, applied as one homography with `grid_sample`. The result is
-   alpha-composited onto a random training photo (random crop and flip).
+   and viewing angle (up to 45° from head-on, in any direction), applied as one
+   homography with `grid_sample`. As in a real photo, a tilted sticker looks narrower,
+   and its near edge looks larger than its far edge (we assume a phone-like 60° field
+   of view). The result is alpha-composited onto a random training photo (random crop
+   and flip).
 3. **Camera.** Brightness, contrast, Gaussian blur and sensor noise on the whole scene.
 
 Everything is differentiable, so gradients reach the sticker through the full
@@ -84,7 +87,8 @@ the attack keeps adapting to the snapped image. The printed sticker is exactly t
 one that was evaluated.
 
 We compared three schedules on ResNet-50, 400 steps, "toaster", "primary" palette
-(success on training batches, last 100 steps):
+(success on training batches, last 100 steps). These runs predate the realistic viewing
+angles above, so compare the rows with each other, not with current results:
 
 | Schedule | Success |
 |---|---|
@@ -111,15 +115,18 @@ colors.
 - **Held-out photos.** Optimization uses the Imagenette *train* split; evaluation
   uses *val*. Photos whose true class is the target are excluded, since they would
   count as free wins.
-- **Controls** on the same scenes: no sticker, a random-noise sticker of the same
+- **Controls** on the same scenes, through the same simulated camera: no sticker, a random-noise sticker of the same
   shape, the untouched cover photo (cover modes), and the adversarial sticker. This
   separates the effect of optimization from the effect of covering part of the image.
 - **Two complementary metrics.** *Success rate*: the model outputs the target label.
-  *Correct label lost*: among photos the model got right without a sticker, the share
-  it now gets wrong. The second captures harm to the original object even when the
-  target isn't reached.
-- **Fixed seeds** for every condition, so results are reproducible and comparable
-  across stickers.
+  *Correct label lost*: among untouched photos the model got right, the share it now
+  gets wrong. That includes photos relabeled as the target; `other_label_rate` in
+  `report.json` counts only the other wrong labels. The simulated camera costs some
+  correct labels by itself, and the no-sticker control shows how many.
+- **Fixed seeds** for every test condition, so all stickers face the same scenes and
+  re-scoring a saved sticker gives the same numbers. *Making* a sticker is exactly
+  repeatable on a CPU only: GPU arithmetic isn't fully deterministic, and small
+  differences grow over a thousand steps.
 - **Attention share.** The fraction of Grad-CAM mass that falls on the sticker,
   compared with the sticker's share of the image. This puts a number on "the model is
   staring at the sticker".

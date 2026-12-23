@@ -18,35 +18,40 @@ understands what it sees.
 
 ## First results
 
-A round "toaster" sticker optimized against ResNet-50 (1,000 steps, about 2.5 minutes
+A round "toaster" sticker optimized against ResNet-50 (1,000 steps, about 3.5 minutes
 on an Apple M5 Pro), tested on 300 **held-out** photos. In each photo the sticker
-gets a random size (25–45% of the photo's width), rotation, position, tilt,
-lighting, blur, noise and printer color drift:
+gets a random size (25–45% of the photo's width), rotation, position, viewing angle
+(up to 45°), lighting, blur, noise and printer color drift:
 
 <p align="center"><img src="docs/examples/toaster-resnet50/sticker.png" width="180" alt="The optimized toaster sticker"></p>
 
 | Condition | ResNet-50 says "toaster" | Correct label lost |
 |---|---|---|
-| No sticker | 0% | 0% |
-| Random-noise sticker, same shape | 0% | 9% |
-| **Adversarial sticker** | **67%** | **61%** |
+| No sticker | 0% | 3% |
+| Random-noise sticker, same shape | 0% | 8% |
+| **Adversarial sticker** | **61%** | **56%** |
 
-- **Size matters, rotation doesn't.** Success jumps from near zero to over 50% once
-  the sticker spans about 30% of the photo's width, at every rotation
+- **Size matters far more than rotation.** Averaged over rotations, success climbs from
+  0% at 15% of the photo's width to 50% at 30% and 89% at 50%. Turning the sticker
+  moves it by about 11 points at most
   ([grid](docs/examples/toaster-resnet50/fig_grid.png)).
-- **The attack lives in fine detail.** A 2-pixel blur drops success from 75% to 21%,
-  and JPEG quality 40 drops it to 46%. Lighting, noise and color casts barely matter
+- **It works from the side, up to a point.** Success is 73% head-on, 51% at a 45°
+  viewing angle and 11% at 60°
   ([sweeps](docs/examples/toaster-resnet50/fig_sweeps.png)).
+- **The attack lives in fine detail.** A 2-pixel blur drops success from 73% to 16%,
+  and JPEG quality 40 drops it to 50%. Lighting, noise and color casts barely matter.
 - **The model stares at the sticker.** The sticker covers 9% of the photo but gets
-  60% of ResNet-50's Grad-CAM attention for "toaster", 6.5× its share of the image.
-- **It mostly doesn't transfer.** On five models it never saw, success is 5–14%,
-  but it still knocks out the correct label 11–35% of the time
+  57% of ResNet-50's Grad-CAM attention for "toaster", 6.2× its share of the image.
+- **It mostly doesn't transfer.** On five models it never saw, success is 2–11%. It
+  makes them lose the correct label 8–35% of the time, but a random-noise sticker
+  already does that 3–25% of the time
   ([transfer](docs/examples/toaster-resnet50/fig_transfer.png)).
 
 ![Success by rotation and size](docs/examples/toaster-resnet50/fig_grid.png)
 
-Reproduce with `uv run adai-sticker make --target toaster --transfer` (fixed seeds;
-numbers may vary slightly across hardware).
+Reproduce with `uv run adai-sticker make --target toaster --transfer`. The test photos
+and conditions are fixed, but GPU training isn't exactly repeatable even with a fixed
+seed: a second run of this sticker scored 63% instead of 61%.
 
 
 ## How it works
@@ -58,7 +63,7 @@ The pipeline follows six user-facing steps:
 | 1. Pick a model to fool | ResNet-50, MobileNet V3, EfficientNet-B0, ConvNeXt-Tiny, ViT-B/16, or CLIP | `models.py` |
 | 2. Pick a target label | Any of 1,000 ImageNet labels, or free text for CLIP, minus a [blocklist](docs/RESPONSIBLE_USE.md) | `labels.py` |
 | 3. Design the look | Shape (circle, star, heart, …, or your own mask) and colors (free, a palette, or matched to a photo) | `masks.py`, `palette.py` |
-| 4. Optimize | Gradient descent over thousands of simulated photos with random size, rotation, tilt, lighting, blur, noise and printer color drift | `transforms.py`, `optimize.py` |
+| 4. Optimize | Gradient descent over thousands of simulated photos with random size, rotation, viewing angle, lighting, blur, noise and printer color drift | `transforms.py`, `optimize.py` |
 | 5. Make it look normal | **Region mode:** keep your photo and confine the attack to stripes, a border or a painted region. **Blend mode:** nudge every pixel of your photo by at most ε | `sticker.py` |
 | 6. Get results | Print-ready PNG and PDF sheet, and a report on how well it works and where the model looks | `evaluate.py`, `explain.py`, `report.py` |
 
@@ -145,14 +150,15 @@ Every run writes a self-contained folder in `runs/`:
 ## How a sticker is evaluated
 
 All numbers come from **held-out photos** (Imagenette *val*) that the sticker never
-saw during optimization, with fixed random seeds.
+saw during optimization, under the same seeded test conditions for every sticker.
 
-- **Controls.** The same scenes with no sticker and with a random-noise sticker of the
-  same shape. The difference shows the effect of the optimization, not just of
-  covering part of the image.
+- **Controls.** The same scenes, through the same simulated camera, with no sticker and
+  with a random-noise sticker of the same shape. The difference shows the effect of the
+  optimization, not just of covering part of the image.
 - **Success rate.** How often the model outputs the target label. **Correct label
-  lost:** how often a photo the model got right becomes wrong. That second number
-  matters even when the target isn't reached.
+  lost:** how often a photo the model got right becomes wrong, whether it turns into the
+  target or something else. The simulated camera causes some of this by itself, so
+  compare it with the "no sticker" control.
 - **Rotation × size grid** and **seven condition sweeps**, each varying one factor
   from mild to severe.
 - **Transfer** to models the sticker was not optimized against.

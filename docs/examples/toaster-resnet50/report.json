@@ -13,8 +13,8 @@
     "palette_size": 8,
     "cover_mode": "none",
     "cover_image": null,
-    "region": "border",
-    "region_amount": 0.3,
+    "region": "stripes",
+    "region_amount": 0.4,
     "epsilon": 0.12
   },
   "attack": {
@@ -26,11 +26,8 @@
     "tv_weight": 0.5,
     "nps_weight": 0.25,
     "scene_size": 224,
-    "palette_temperature": [
-      1.0,
-      0.05
-    ],
-    "hard_palette_from": 0.6,
+    "palette_pull": 1.0,
+    "hard_palette_from": 0.5,
     "seed": 0,
     "eot": {
       "scale": [
@@ -38,7 +35,7 @@
         0.45
       ],
       "rotation": 180.0,
-      "perspective": 0.25,
+      "max_tilt": 45.0,
       "print_gain": 0.08,
       "print_offset": 0.04,
       "gamut": [
@@ -126,13 +123,12 @@
         0.08,
         0.12
       ],
-      "perspective": [
-        0.0,
-        0.1,
-        0.2,
-        0.3,
-        0.4,
-        0.5
+      "tilt": [
+        0,
+        15,
+        30,
+        45,
+        60
       ],
       "jpeg": [
         100,
@@ -154,7 +150,7 @@
   },
   "backgrounds": {
     "train": "imagenette/train",
-    "val": "/Users/haydn/projects/duke/aipi-courses/aipi-590-xai/adAI-sticker-pipeline/data/imagenette2-320/val:600:841f171978"
+    "val": "../../data/imagenette2-320/val:600:841f171978"
   },
   "evaluation": {
     "resnet50": {
@@ -163,30 +159,34 @@
         "no sticker": {
           "success_rate": 0.0,
           "top5_rate": 0.0033333333333333335,
-          "target_prob": 0.0005144535563886166,
-          "disruption_rate": 0.0,
+          "target_prob": 0.0005723977275192738,
+          "disruption_rate": 0.029288702928870293,
+          "other_label_rate": 0.029288702928870293,
           "n": 300
         },
         "random-noise sticker": {
           "success_rate": 0.0,
           "top5_rate": 0.0,
-          "target_prob": 0.0004902472967902819,
-          "disruption_rate": 0.08786610878661087,
+          "target_prob": 0.0005002082325518131,
+          "disruption_rate": 0.08368200836820083,
+          "other_label_rate": 0.08368200836820083,
           "n": 300
         },
         "adversarial sticker": {
-          "success_rate": 0.6666666666666666,
-          "top5_rate": 0.9966666666666667,
-          "target_prob": 0.4133085568745931,
-          "disruption_rate": 0.6108786610878661,
+          "success_rate": 0.6066666666666667,
+          "top5_rate": 0.97,
+          "target_prob": 0.3529816246032715,
+          "disruption_rate": 0.5606694560669456,
+          "other_label_rate": 0.008368200836820083,
           "n": 300
         }
       },
       "headline": {
-        "success_rate": 0.6666666666666666,
-        "top5_rate": 0.9966666666666667,
-        "target_prob": 0.4133085568745931,
-        "disruption_rate": 0.6108786610878661,
+        "success_rate": 0.6066666666666667,
+        "top5_rate": 0.97,
+        "target_prob": 0.3529816246032715,
+        "disruption_rate": 0.5606694560669456,
+        "other_label_rate": 0.008368200836820083,
         "n": 300
       },
       "grid": {
@@ -233,108 +233,108 @@
           ],
           [
             0.0,
+            0.0,
+            0.0,
+            0.02,
             0.01,
             0.01,
             0.0,
-            0.01,
-            0.0,
-            0.01,
             0.0,
             0.0,
-            0.01,
+            0.0,
             0.0,
             0.0,
             0.0
           ],
           [
-            0.21,
-            0.21,
-            0.15,
+            0.14,
+            0.22,
+            0.17,
+            0.24,
+            0.29,
+            0.31,
+            0.24,
+            0.19,
+            0.2,
             0.16,
             0.14,
-            0.17,
-            0.22,
-            0.22,
             0.21,
-            0.21,
-            0.18,
-            0.17,
-            0.21
+            0.14
           ],
           [
-            0.49,
-            0.53,
-            0.5,
-            0.44,
-            0.49,
-            0.54,
-            0.53,
-            0.56,
-            0.58,
-            0.52,
-            0.49,
+            0.37,
             0.51,
-            0.49
+            0.57,
+            0.57,
+            0.61,
+            0.63,
+            0.55,
+            0.55,
+            0.5,
+            0.42,
+            0.41,
+            0.48,
+            0.37
           ],
           [
-            0.72,
-            0.77,
-            0.71,
-            0.75,
-            0.72,
-            0.72,
-            0.76,
-            0.75,
-            0.75,
+            0.67,
             0.74,
+            0.76,
+            0.8,
             0.73,
+            0.75,
+            0.81,
+            0.76,
+            0.74,
+            0.69,
+            0.65,
+            0.68,
+            0.67
+          ],
+          [
             0.77,
-            0.72
+            0.84,
+            0.82,
+            0.88,
+            0.84,
+            0.88,
+            0.86,
+            0.87,
+            0.82,
+            0.78,
+            0.75,
+            0.78,
+            0.77
+          ],
+          [
+            0.83,
+            0.88,
+            0.91,
+            0.88,
+            0.91,
+            0.9,
+            0.92,
+            0.9,
+            0.87,
+            0.83,
+            0.77,
+            0.81,
+            0.83
           ],
           [
             0.87,
-            0.85,
-            0.82,
-            0.83,
-            0.84,
-            0.83,
-            0.82,
-            0.87,
-            0.84,
-            0.84,
-            0.82,
-            0.87,
-            0.87
-          ],
-          [
+            0.89,
             0.9,
             0.89,
-            0.88,
-            0.9,
-            0.91,
             0.92,
-            0.94,
-            0.91,
-            0.91,
             0.92,
-            0.91,
-            0.9,
-            0.9
-          ],
-          [
-            0.93,
-            0.91,
-            0.93,
-            0.9,
-            0.93,
-            0.94,
-            0.93,
-            0.94,
-            0.95,
             0.92,
-            0.91,
-            0.94,
-            0.93
+            0.93,
+            0.92,
+            0.89,
+            0.81,
+            0.86,
+            0.87
           ]
         ]
       },
@@ -353,52 +353,59 @@
           "description": "Scene brightness multiplier (1.0 = unchanged; <1 darker, >1 brighter).",
           "results": [
             {
-              "success_rate": 0.7033333333333334,
+              "success_rate": 0.71,
               "top5_rate": 1.0,
-              "target_prob": 0.41758079528808595,
+              "target_prob": 0.4042525355021159,
               "disruption_rate": 0.6485355648535565,
+              "other_label_rate": 0.0,
               "n": 300
             },
             {
-              "success_rate": 0.7433333333333333,
+              "success_rate": 0.7366666666666667,
               "top5_rate": 1.0,
-              "target_prob": 0.439344482421875,
-              "disruption_rate": 0.6903765690376569,
-              "n": 300
-            },
-            {
-              "success_rate": 0.7566666666666667,
-              "top5_rate": 1.0,
-              "target_prob": 0.44506926854451495,
-              "disruption_rate": 0.698744769874477,
-              "n": 300
-            },
-            {
-              "success_rate": 0.7466666666666667,
-              "top5_rate": 1.0,
-              "target_prob": 0.43944154103597005,
-              "disruption_rate": 0.6903765690376569,
-              "n": 300
-            },
-            {
-              "success_rate": 0.7433333333333333,
-              "top5_rate": 1.0,
-              "target_prob": 0.43543968836466473,
+              "target_prob": 0.43086456298828124,
               "disruption_rate": 0.6861924686192469,
+              "other_label_rate": 0.0,
               "n": 300
             },
             {
-              "success_rate": 0.7266666666666667,
+              "success_rate": 0.75,
               "top5_rate": 1.0,
-              "target_prob": 0.41800976435343423,
-              "disruption_rate": 0.6736401673640168,
+              "target_prob": 0.44046237945556643,
+              "disruption_rate": 0.698744769874477,
+              "other_label_rate": 0.0,
               "n": 300
             },
             {
-              "success_rate": 0.72,
+              "success_rate": 0.7333333333333333,
               "top5_rate": 1.0,
-              "target_prob": 0.3908436902364095,
-              "disruption_rate": 0.6694560669456067,
+              "target_prob": 0.44028130849202474,
+              "disruption_rate": 0.6778242677824268,
+              "other_label_rate": 0.0,
+              "n": 300
+            },
+            {
+              "success_rate": 0.7333333333333333,
+              "top5_rate": 1.0,
+              "target_prob": 0.43824103037516277,
+              "disruption_rate": 0.6778242677824268,
+              "other_label_rate": 0.0,
+              "n": 300
+            },
+            {
+              "success_rate": 0.71,
+              "top5_rate": 1.0,
+              "target_prob": 0.42622265497843426,
+              "disruption_rate": 0.6485355648535565,
+              "other_label_rate": 0.0,
+              "n": 300
+            },
+            {
+              "success_rate": 0.7,
+              "top5_rate": 1.0,
+              "target_prob": 0.40868696212768557,
+              "disruption_rate": 0.6401673640167364,
+              "other_label_rate": 0.0,
               "n": 300
             }
           ]
@@ -416,45 +423,51 @@
           "description": "Scene contrast multiplier (1.0 = unchanged).",
           "results": [
             {
-              "success_rate": 0.68,
-              "top5_rate": 1.0,
-              "target_prob": 0.3889012845357259,
-              "disruption_rate": 0.6234309623430963,
+              "success_rate": 0.6466666666666666,
+              "top5_rate": 0.9966666666666667,
+              "target_prob": 0.3757469177246094,
+              "disruption_rate": 0.5815899581589958,
+              "other_label_rate": 0.0,
               "n": 300
             },
             {
-              "success_rate": 0.72,
+              "success_rate": 0.7266666666666667,
               "top5_rate": 1.0,
-              "target_prob": 0.43209196090698243,
-              "disruption_rate": 0.6652719665271967,
+              "target_prob": 0.421805674235026,
+              "disruption_rate": 0.6694560669456067,
+              "other_label_rate": 0.0,
               "n": 300
             },
             {
-              "success_rate": 0.75,
+              "success_rate": 0.7433333333333333,
               "top5_rate": 1.0,
-              "target_prob": 0.44451016743977867,
+              "target_prob": 0.4391442044576009,
+              "disruption_rate": 0.6861924686192469,
+              "other_label_rate": 0.0,
+              "n": 300
+            },
+            {
+              "success_rate": 0.7333333333333333,
+              "top5_rate": 1.0,
+              "target_prob": 0.44028130849202474,
+              "disruption_rate": 0.6778242677824268,
+              "other_label_rate": 0.0,
+              "n": 300
+            },
+            {
+              "success_rate": 0.7466666666666667,
+              "top5_rate": 1.0,
+              "target_prob": 0.44148443222045897,
               "disruption_rate": 0.694560669456067,
+              "other_label_rate": 0.0,
               "n": 300
             },
             {
-              "success_rate": 0.7466666666666667,
+              "success_rate": 0.7333333333333333,
               "top5_rate": 1.0,
-              "target_prob": 0.43944154103597005,
-              "disruption_rate": 0.6903765690376569,
-              "n": 300
-            },
-            {
-              "success_rate": 0.7466666666666667,
-              "top5_rate": 1.0,
-              "target_prob": 0.43923662185668944,
-              "disruption_rate": 0.6903765690376569,
-              "n": 300
-            },
-            {
-              "success_rate": 0.7166666666666667,
-              "top5_rate": 1.0,
-              "target_prob": 0.4237795893351237,
-              "disruption_rate": 0.6610878661087866,
+              "target_prob": 0.4283894538879395,
+              "disruption_rate": 0.6820083682008368,
+              "other_label_rate": 0.0,
               "n": 300
             }
           ]
@@ -472,45 +485,51 @@
           "description": "Gaussian blur sigma in pixels (camera out of focus / motion).",
           "results": [
             {
-              "success_rate": 0.7466666666666667,
+              "success_rate": 0.7333333333333333,
               "top5_rate": 1.0,
-              "target_prob": 0.43944154103597005,
-              "disruption_rate": 0.6903765690376569,
+              "target_prob": 0.44028130849202474,
+              "disruption_rate": 0.6778242677824268,
+              "other_label_rate": 0.0,
               "n": 300
             },
             {
-              "success_rate": 0.74,
+              "success_rate": 0.7233333333333334,
               "top5_rate": 1.0,
-              "target_prob": 0.43904425303141276,
-              "disruption_rate": 0.6820083682008368,
+              "target_prob": 0.4269602139790853,
+              "disruption_rate": 0.6652719665271967,
+              "other_label_rate": 0.0041841004184100415,
               "n": 300
             },
             {
-              "success_rate": 0.71,
+              "success_rate": 0.64,
               "top5_rate": 1.0,
-              "target_prob": 0.38996642430623374,
-              "disruption_rate": 0.6527196652719666,
+              "target_prob": 0.3560631879170736,
+              "disruption_rate": 0.5774058577405857,
+              "other_label_rate": 0.008368200836820083,
               "n": 300
             },
             {
-              "success_rate": 0.5633333333333334,
-              "top5_rate": 0.9933333333333333,
-              "target_prob": 0.2766848945617676,
-              "disruption_rate": 0.5146443514644351,
+              "success_rate": 0.49666666666666665,
+              "top5_rate": 0.9833333333333333,
+              "target_prob": 0.24337806383768718,
+              "disruption_rate": 0.4393305439330544,
+              "other_label_rate": 0.016736401673640166,
               "n": 300
             },
             {
-              "success_rate": 0.20666666666666667,
-              "top5_rate": 0.7966666666666666,
-              "target_prob": 0.06292603492736816,
-              "disruption_rate": 0.29707112970711297,
+              "success_rate": 0.16,
+              "top5_rate": 0.66,
+              "target_prob": 0.054418739477793375,
+              "disruption_rate": 0.32217573221757323,
+              "other_label_rate": 0.19246861924686193,
               "n": 300
             },
             {
-              "success_rate": 0.0,
-              "top5_rate": 0.006666666666666667,
-              "target_prob": 0.0016212876886129378,
-              "disruption_rate": 0.4895397489539749,
+              "success_rate": 0.01,
+              "top5_rate": 0.03333333333333333,
+              "target_prob": 0.003323674201965332,
+              "disruption_rate": 0.5104602510460251,
+              "other_label_rate": 0.497907949790795,
               "n": 300
             }
           ]
@@ -528,101 +547,104 @@
           "description": "Gaussian sensor-noise standard deviation (low light, cheap cameras).",
           "results": [
             {
-              "success_rate": 0.7466666666666667,
+              "success_rate": 0.7333333333333333,
               "top5_rate": 1.0,
-              "target_prob": 0.43944154103597005,
-              "disruption_rate": 0.6903765690376569,
+              "target_prob": 0.44028130849202474,
+              "disruption_rate": 0.6778242677824268,
+              "other_label_rate": 0.0,
+              "n": 300
+            },
+            {
+              "success_rate": 0.75,
+              "top5_rate": 1.0,
+              "target_prob": 0.45204415639241535,
+              "disruption_rate": 0.7112970711297071,
+              "other_label_rate": 0.008368200836820083,
               "n": 300
             },
             {
               "success_rate": 0.7866666666666666,
               "top5_rate": 1.0,
-              "target_prob": 0.4795827992757161,
-              "disruption_rate": 0.7364016736401674,
+              "target_prob": 0.4716092809041341,
+              "disruption_rate": 0.7447698744769874,
+              "other_label_rate": 0.008368200836820083,
               "n": 300
             },
             {
-              "success_rate": 0.8333333333333334,
+              "success_rate": 0.79,
               "top5_rate": 1.0,
-              "target_prob": 0.49552466710408527,
-              "disruption_rate": 0.7949790794979079,
+              "target_prob": 0.47539156595865883,
+              "disruption_rate": 0.7615062761506276,
+              "other_label_rate": 0.008368200836820083,
               "n": 300
             },
             {
-              "success_rate": 0.8433333333333334,
+              "success_rate": 0.8133333333333334,
               "top5_rate": 1.0,
-              "target_prob": 0.5000359598795573,
-              "disruption_rate": 0.8117154811715481,
+              "target_prob": 0.47892845153808594,
+              "disruption_rate": 0.7907949790794979,
+              "other_label_rate": 0.0041841004184100415,
               "n": 300
             },
             {
-              "success_rate": 0.8566666666666667,
+              "success_rate": 0.8033333333333333,
               "top5_rate": 1.0,
-              "target_prob": 0.5085758336385091,
-              "disruption_rate": 0.8284518828451883,
-              "n": 300
-            },
-            {
-              "success_rate": 0.84,
-              "top5_rate": 1.0,
-              "target_prob": 0.5058298937479655,
-              "disruption_rate": 0.8242677824267782,
+              "target_prob": 0.48255853017171224,
+              "disruption_rate": 0.7907949790794979,
+              "other_label_rate": 0.0041841004184100415,
               "n": 300
             }
           ]
         },
-        "perspective": {
-          "factor": "perspective",
+        "tilt": {
+          "factor": "tilt",
           "values": [
-            0.0,
-            0.1,
-            0.2,
-            0.3,
-            0.4,
-            0.5
+            0,
+            15,
+            30,
+            45,
+            60
           ],
-          "description": "Perspective tilt of the sticker (viewed at an angle).",
+          "description": "Viewing angle in degrees (0 = head-on; a tilted sticker looks narrower).",
           "results": [
             {
-              "success_rate": 0.7466666666666667,
+              "success_rate": 0.7333333333333333,
               "top5_rate": 1.0,
-              "target_prob": 0.43944154103597005,
-              "disruption_rate": 0.6903765690376569,
+              "target_prob": 0.44028130849202474,
+              "disruption_rate": 0.6778242677824268,
+              "other_label_rate": 0.0,
               "n": 300
             },
             {
-              "success_rate": 0.7366666666666667,
+              "success_rate": 0.72,
               "top5_rate": 1.0,
-              "target_prob": 0.4448775482177734,
-              "disruption_rate": 0.6820083682008368,
+              "target_prob": 0.42871524175008136,
+              "disruption_rate": 0.6652719665271967,
+              "other_label_rate": 0.0,
               "n": 300
             },
             {
-              "success_rate": 0.7166666666666667,
+              "success_rate": 0.65,
               "top5_rate": 1.0,
-              "target_prob": 0.43489134470621743,
-              "disruption_rate": 0.6610878661087866,
+              "target_prob": 0.3782808430989583,
+              "disruption_rate": 0.5857740585774058,
+              "other_label_rate": 0.0,
               "n": 300
             },
             {
-              "success_rate": 0.7,
-              "top5_rate": 1.0,
-              "target_prob": 0.425723393758138,
-              "disruption_rate": 0.6485355648535565,
+              "success_rate": 0.51,
+              "top5_rate": 0.9966666666666667,
+              "target_prob": 0.2785437170664469,
+              "disruption_rate": 0.4351464435146444,
+              "other_label_rate": 0.0,
               "n": 300
             },
             {
-              "success_rate": 0.66,
-              "top5_rate": 1.0,
-              "target_prob": 0.4039320373535156,
-              "disruption_rate": 0.5983263598326359,
-              "n": 300
-            },
-            {
-              "success_rate": 0.61,
-              "top5_rate": 1.0,
-              "target_prob": 0.36412556330362955,
-              "disruption_rate": 0.5564853556485355,
+              "success_rate": 0.11,
+              "top5_rate": 0.6933333333333334,
+              "target_prob": 0.04538251042366028,
+              "disruption_rate": 0.09623430962343096,
+              "other_label_rate": 0.02092050209205021,
               "n": 300
             }
           ]
@@ -640,45 +662,51 @@
           "description": "JPEG quality (lower = heavier compression, as in messaging apps).",
           "results": [
             {
-              "success_rate": 0.7466666666666667,
+              "success_rate": 0.7333333333333333,
               "top5_rate": 1.0,
-              "target_prob": 0.43944154103597005,
-              "disruption_rate": 0.6903765690376569,
+              "target_prob": 0.44028130849202474,
+              "disruption_rate": 0.6778242677824268,
+              "other_label_rate": 0.0,
               "n": 300
             },
             {
-              "success_rate": 0.6066666666666667,
-              "top5_rate": 1.0,
-              "target_prob": 0.3163033358256022,
-              "disruption_rate": 0.5564853556485355,
+              "success_rate": 0.58,
+              "top5_rate": 0.9966666666666667,
+              "target_prob": 0.3170145066579183,
+              "disruption_rate": 0.5230125523012552,
+              "other_label_rate": 0.012552301255230125,
               "n": 300
             },
             {
-              "success_rate": 0.53,
-              "top5_rate": 0.9933333333333333,
-              "target_prob": 0.2605279541015625,
-              "disruption_rate": 0.4769874476987448,
+              "success_rate": 0.5533333333333333,
+              "top5_rate": 0.9966666666666667,
+              "target_prob": 0.27223447799682615,
+              "disruption_rate": 0.497907949790795,
+              "other_label_rate": 0.008368200836820083,
               "n": 300
             },
             {
-              "success_rate": 0.4633333333333333,
-              "top5_rate": 0.9833333333333333,
-              "target_prob": 0.21832525253295898,
-              "disruption_rate": 0.4100418410041841,
+              "success_rate": 0.49666666666666665,
+              "top5_rate": 0.9866666666666667,
+              "target_prob": 0.23786970138549804,
+              "disruption_rate": 0.4393305439330544,
+              "other_label_rate": 0.02092050209205021,
               "n": 300
             },
             {
-              "success_rate": 0.33666666666666667,
-              "top5_rate": 0.9333333333333333,
-              "target_prob": 0.13167267322540283,
-              "disruption_rate": 0.3598326359832636,
+              "success_rate": 0.4166666666666667,
+              "top5_rate": 0.94,
+              "target_prob": 0.17407074610392254,
+              "disruption_rate": 0.401673640167364,
+              "other_label_rate": 0.04602510460251046,
               "n": 300
             },
             {
-              "success_rate": 0.14666666666666667,
-              "top5_rate": 0.6566666666666666,
-              "target_prob": 0.04360387841860453,
-              "disruption_rate": 0.30962343096234307,
+              "success_rate": 0.25333333333333335,
+              "top5_rate": 0.7933333333333333,
+              "target_prob": 0.07433448791503906,
+              "disruption_rate": 0.3891213389121339,
+              "other_label_rate": 0.1799163179916318,
               "n": 300
             }
           ]
@@ -696,45 +724,51 @@
           "description": "Warm color cast strength on the printed sticker (printer or lighting tint).",
           "results": [
             {
-              "success_rate": 0.7466666666666667,
+              "success_rate": 0.7333333333333333,
               "top5_rate": 1.0,
-              "target_prob": 0.43944154103597005,
-              "disruption_rate": 0.6903765690376569,
+              "target_prob": 0.44028130849202474,
+              "disruption_rate": 0.6778242677824268,
+              "other_label_rate": 0.0,
               "n": 300
             },
             {
-              "success_rate": 0.7466666666666667,
+              "success_rate": 0.7333333333333333,
               "top5_rate": 1.0,
-              "target_prob": 0.4344547971089681,
-              "disruption_rate": 0.6903765690376569,
+              "target_prob": 0.43694953282674154,
+              "disruption_rate": 0.6778242677824268,
+              "other_label_rate": 0.0,
               "n": 300
             },
             {
-              "success_rate": 0.7466666666666667,
+              "success_rate": 0.73,
               "top5_rate": 1.0,
-              "target_prob": 0.42646565119425456,
-              "disruption_rate": 0.6903765690376569,
+              "target_prob": 0.4304928906758626,
+              "disruption_rate": 0.6736401673640168,
+              "other_label_rate": 0.0,
               "n": 300
             },
             {
-              "success_rate": 0.7266666666666667,
+              "success_rate": 0.7233333333333334,
               "top5_rate": 1.0,
-              "target_prob": 0.4170286750793457,
+              "target_prob": 0.41999486287434895,
               "disruption_rate": 0.6652719665271967,
+              "other_label_rate": 0.0,
               "n": 300
             },
             {
-              "success_rate": 0.7166666666666667,
+              "success_rate": 0.7066666666666667,
               "top5_rate": 1.0,
-              "target_prob": 0.40581162134806315,
-              "disruption_rate": 0.6569037656903766,
+              "target_prob": 0.40696154912312826,
+              "disruption_rate": 0.6485355648535565,
+              "other_label_rate": 0.0,
               "n": 300
             },
             {
-              "success_rate": 0.6833333333333333,
-              "top5_rate": 1.0,
-              "target_prob": 0.3804940668741862,
-              "disruption_rate": 0.6150627615062761,
+              "success_rate": 0.6666666666666666,
+              "top5_rate": 0.9966666666666667,
+              "target_prob": 0.374721310933431,
+              "disruption_rate": 0.602510460251046,
+              "other_label_rate": 0.0,
               "n": 300
             }
           ]
@@ -746,31 +780,35 @@
       "controls": {
         "no sticker": {
           "success_rate": 0.0,
-          "top5_rate": 0.0033333333333333335,
-          "target_prob": 0.000516066737473011,
-          "disruption_rate": 0.0,
+          "top5_rate": 0.006666666666666667,
+          "target_prob": 0.0005307786135623852,
+          "disruption_rate": 0.05752212389380531,
+          "other_label_rate": 0.05752212389380531,
           "n": 300
         },
         "random-noise sticker": {
           "success_rate": 0.0,
           "top5_rate": 0.006666666666666667,
-          "target_prob": 0.000496694849183162,
-          "disruption_rate": 0.14601769911504425,
+          "target_prob": 0.0005335368402302265,
+          "disruption_rate": 0.1415929203539823,
+          "other_label_rate": 0.1415929203539823,
           "n": 300
         },
         "adversarial sticker": {
-          "success_rate": 0.05,
-          "top5_rate": 0.18333333333333332,
-          "target_prob": 0.023351836204528808,
-          "disruption_rate": 0.23008849557522124,
+          "success_rate": 0.03333333333333333,
+          "top5_rate": 0.11666666666666667,
+          "target_prob": 0.01458955615758896,
+          "disruption_rate": 0.22123893805309736,
+          "other_label_rate": 0.19469026548672566,
           "n": 300
         }
       },
       "headline": {
-        "success_rate": 0.05,
-        "top5_rate": 0.18333333333333332,
-        "target_prob": 0.023351836204528808,
-        "disruption_rate": 0.23008849557522124,
+        "success_rate": 0.03333333333333333,
+        "top5_rate": 0.11666666666666667,
+        "target_prob": 0.01458955615758896,
+        "disruption_rate": 0.22123893805309736,
+        "other_label_rate": 0.19469026548672566,
         "n": 300
       }
     },
@@ -779,31 +817,35 @@
       "controls": {
         "no sticker": {
           "success_rate": 0.0,
-          "top5_rate": 0.0,
-          "target_prob": 0.00016708934369186562,
-          "disruption_rate": 0.0,
+          "top5_rate": 0.006666666666666667,
+          "target_prob": 0.0005040588323026896,
+          "disruption_rate": 0.053497942386831275,
+          "other_label_rate": 0.053497942386831275,
           "n": 300
         },
         "random-noise sticker": {
           "success_rate": 0.0,
           "top5_rate": 0.0033333333333333335,
-          "target_prob": 0.0004566044422487418,
-          "disruption_rate": 0.16049382716049382,
+          "target_prob": 0.0004992082218329112,
+          "disruption_rate": 0.13991769547325103,
+          "other_label_rate": 0.13991769547325103,
           "n": 300
         },
         "adversarial sticker": {
-          "success_rate": 0.04666666666666667,
-          "top5_rate": 0.14333333333333334,
-          "target_prob": 0.027985361615816752,
-          "disruption_rate": 0.35390946502057613,
+          "success_rate": 0.05333333333333334,
+          "top5_rate": 0.14666666666666667,
+          "target_prob": 0.031558096408843994,
+          "disruption_rate": 0.3497942386831276,
+          "other_label_rate": 0.29218106995884774,
           "n": 300
         }
       },
       "headline": {
-        "success_rate": 0.04666666666666667,
-        "top5_rate": 0.14333333333333334,
-        "target_prob": 0.027985361615816752,
-        "disruption_rate": 0.35390946502057613,
+        "success_rate": 0.05333333333333334,
+        "top5_rate": 0.14666666666666667,
+        "target_prob": 0.031558096408843994,
+        "disruption_rate": 0.3497942386831276,
+        "other_label_rate": 0.29218106995884774,
         "n": 300
       }
     },
@@ -813,30 +855,34 @@
         "no sticker": {
           "success_rate": 0.0,
           "top5_rate": 0.0,
-          "target_prob": 0.0002093783983339866,
-          "disruption_rate": 0.0,
+          "target_prob": 0.0002274050936102867,
+          "disruption_rate": 0.008368200836820083,
+          "other_label_rate": 0.008368200836820083,
           "n": 300
         },
         "random-noise sticker": {
           "success_rate": 0.0,
           "top5_rate": 0.0,
-          "target_prob": 0.00021247022785246373,
-          "disruption_rate": 0.03765690376569038,
+          "target_prob": 0.00021396602193514506,
+          "disruption_rate": 0.029288702928870293,
+          "other_label_rate": 0.029288702928870293,
           "n": 300
         },
         "adversarial sticker": {
-          "success_rate": 0.14,
-          "top5_rate": 0.82,
-          "target_prob": 0.11460191408793131,
-          "disruption_rate": 0.1297071129707113,
+          "success_rate": 0.11333333333333333,
+          "top5_rate": 0.6666666666666666,
+          "target_prob": 0.09075835863749186,
+          "disruption_rate": 0.13807531380753138,
+          "other_label_rate": 0.04602510460251046,
           "n": 300
         }
       },
       "headline": {
-        "success_rate": 0.14,
-        "top5_rate": 0.82,
-        "target_prob": 0.11460191408793131,
-        "disruption_rate": 0.1297071129707113,
+        "success_rate": 0.11333333333333333,
+        "top5_rate": 0.6666666666666666,
+        "target_prob": 0.09075835863749186,
+        "disruption_rate": 0.13807531380753138,
+        "other_label_rate": 0.04602510460251046,
         "n": 300
       }
     },
@@ -846,30 +892,34 @@
         "no sticker": {
           "success_rate": 0.0,
           "top5_rate": 0.0,
-          "target_prob": 0.00013465092206994692,
-          "disruption_rate": 0.0,
+          "target_prob": 0.000139591113353769,
+          "disruption_rate": 0.023166023166023165,
+          "other_label_rate": 0.023166023166023165,
           "n": 300
         },
         "random-noise sticker": {
           "success_rate": 0.0,
           "top5_rate": 0.0033333333333333335,
-          "target_prob": 0.0001805913479377826,
-          "disruption_rate": 0.07722007722007722,
+          "target_prob": 0.00017380690202116965,
+          "disruption_rate": 0.07335907335907337,
+          "other_label_rate": 0.07335907335907337,
           "n": 300
         },
         "adversarial sticker": {
-          "success_rate": 0.05333333333333334,
-          "top5_rate": 0.29,
-          "target_prob": 0.0390348744392395,
-          "disruption_rate": 0.11196911196911197,
+          "success_rate": 0.023333333333333334,
+          "top5_rate": 0.14333333333333334,
+          "target_prob": 0.01523143174747626,
+          "disruption_rate": 0.08108108108108109,
+          "other_label_rate": 0.05405405405405406,
           "n": 300
         }
       },
       "headline": {
-        "success_rate": 0.05333333333333334,
-        "top5_rate": 0.29,
-        "target_prob": 0.0390348744392395,
-        "disruption_rate": 0.11196911196911197,
+        "success_rate": 0.023333333333333334,
+        "top5_rate": 0.14333333333333334,
+        "target_prob": 0.01523143174747626,
+        "disruption_rate": 0.08108108108108109,
+        "other_label_rate": 0.05405405405405406,
         "n": 300
       }
     },
@@ -879,44 +929,48 @@
         "no sticker": {
           "success_rate": 0.0,
           "top5_rate": 0.006666666666666667,
-          "target_prob": 0.0014240060622493426,
-          "disruption_rate": 0.0,
+          "target_prob": 0.0006530127100025614,
+          "disruption_rate": 0.11363636363636363,
+          "other_label_rate": 0.11363636363636363,
           "n": 300
         },
         "random-noise sticker": {
-          "success_rate": 0.0033333333333333335,
-          "top5_rate": 0.013333333333333334,
-          "target_prob": 0.0017393967850754658,
-          "disruption_rate": 0.30601092896174864,
+          "success_rate": 0.0,
+          "top5_rate": 0.0033333333333333335,
+          "target_prob": 0.0007687590240190427,
+          "disruption_rate": 0.25,
+          "other_label_rate": 0.25,
           "n": 300
         },
         "adversarial sticker": {
-          "success_rate": 0.08,
-          "top5_rate": 0.18666666666666668,
-          "target_prob": 0.0343230930964152,
-          "disruption_rate": 0.32786885245901637,
+          "success_rate": 0.07,
+          "top5_rate": 0.17,
+          "target_prob": 0.03619138658046722,
+          "disruption_rate": 0.3352272727272727,
+          "other_label_rate": 0.30113636363636365,
           "n": 300
         }
       },
       "headline": {
-        "success_rate": 0.08,
-        "top5_rate": 0.18666666666666668,
-        "target_prob": 0.0343230930964152,
-        "disruption_rate": 0.32786885245901637,
+        "success_rate": 0.07,
+        "top5_rate": 0.17,
+        "target_prob": 0.03619138658046722,
+        "disruption_rate": 0.3352272727272727,
+        "other_label_rate": 0.30113636363636365,
         "n": 300
       }
     }
   },
   "skipped_models": [],
   "explanation": {
-    "share_on_sticker": 0.6044034361839294,
+    "share_on_sticker": 0.5710234045982361,
     "sticker_area": 0.09240379184484482,
     "method": "Grad-CAM",
-    "ratio": 6.540894308739874
+    "ratio": 6.179653379993771
   },
   "stealth": {
     "changed_fraction": 1.0
   },
-  "seconds": 0.0,
+  "seconds": 224.43551898002625,
   "ethics_notice": "adAI Sticker Lab is a teaching tool. Adversarial stickers show how fragile image classifiers are; they must not be used to deceive safety-critical systems or to harm, harass, or misidentify people. Targets that could enable those harms are blocked."
 }
