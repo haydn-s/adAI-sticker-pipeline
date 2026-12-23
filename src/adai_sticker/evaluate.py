@@ -6,19 +6,23 @@ battery has four parts:
 
 1. **Robustness grid** — attack success rate over rotation x sticker size.
 2. **Condition sweeps** — one imaging factor at a time (lighting, blur, noise,
-   perspective tilt, JPEG compression, color cast), each from mild to severe.
+   viewing angle, JPEG compression, color cast), each from mild to severe.
 3. **Transfer** — success against models the sticker was not optimized on.
-4. **Controls** — the same scenes with no sticker, a random-noise sticker of the
-   same shape, and (for cover modes) the untouched cover photo, which separates
-   the effect of the optimization from mere occlusion.
+4. **Controls** — the same scenes, through the same simulated camera, with no
+   sticker, a random-noise sticker of the same shape, and (for cover modes) the
+   untouched cover photo, which separates the effect of the optimization from mere
+   occlusion.
 
 Metrics per condition:
 
 * ``success_rate`` — fraction of photos whose top-1 prediction is the target.
 * ``top5_rate``    — fraction with the target among the top 5.
 * ``target_prob``  — mean softmax probability of the target.
-* ``disruption_rate`` — among photos the model got right without a sticker,
-  the fraction it now gets wrong (an untargeted view of the same attack).
+* ``disruption_rate`` — among untouched photos the model got right, the fraction
+  it now gets wrong (an untargeted view of the same attack). The simulated camera
+  causes some of this by itself; the no-sticker control shows how much.
+* ``other_label_rate`` — the part of ``disruption_rate`` that went to a wrong label
+  other than the target.
 """
 
 from __future__ import annotations
@@ -40,10 +44,12 @@ from .transforms import (
     EOTConfig,
     Photometric,
     Placement,
+    apply_camera,
     neutral_photometric,
     render_scenes,
     sample_photometric,
     sample_placement,
+    tilt_vector,
 )
 
 
@@ -62,7 +68,7 @@ class EvalSettings:
         "contrast": (0.4, 0.6, 0.8, 1.0, 1.2, 1.4),
         "blur": (0.0, 0.5, 1.0, 1.5, 2.0, 3.0),
         "noise": (0.0, 0.02, 0.04, 0.06, 0.08, 0.12),
-        "perspective": (0.0, 0.1, 0.2, 0.3, 0.4, 0.5),
+        "tilt": (0, 15, 30, 45, 60),
         "jpeg": (100, 80, 60, 40, 20, 10),
         "color_cast": (0.0, 0.05, 0.1, 0.15, 0.2, 0.3),
     })
@@ -76,7 +82,7 @@ SWEEP_DESCRIPTIONS = {
     "contrast": "Scene contrast multiplier (1.0 = unchanged).",
     "blur": "Gaussian blur sigma in pixels (camera out of focus / motion).",
     "noise": "Gaussian sensor-noise standard deviation (low light, cheap cameras).",
-    "perspective": "Perspective tilt of the sticker (viewed at an angle).",
+    "tilt": "Viewing angle in degrees (0 = head-on; a tilted sticker looks narrower).",
     "jpeg": "JPEG quality (lower = heavier compression, as in messaging apps).",
     "color_cast": "Warm color cast strength on the printed sticker (printer or lighting tint).",
 }
@@ -88,6 +94,7 @@ class Metrics:
     top5_rate: float
     target_prob: float
     disruption_rate: float
+    other_label_rate: float
     n: int
 
     def to_dict(self) -> dict:
@@ -154,7 +161,7 @@ class Evaluator:
         n_images: int | None = None,
         post: Callable[[torch.Tensor], torch.Tensor] | None = None,
     ) -> Metrics:
-        """Success metrics for one condition. ``rgb=None`` measures clean photos."""
+        """Success metrics for one condition. ``rgb=None`` is the same scene with no sticker."""
         s = self.settings
         device = next(model.parameters()).device
         t_idx = model.class_index(self.target)
@@ -162,7 +169,7 @@ class Evaluator:
         clean = self.clean_predictions(model)
         n_total = min(n_images or len(self.backgrounds), len(self.backgrounds))
 
-        hits = top5 = disrupted = correct_clean = 0
+        hits = top5 = disrupted = other_label = correct_clean = 0
         prob_sum = 0.0
         for start in range(0, n_total, s.batch_size):
             stop = min(start + s.batch_size, n_total)
@@ -172,7 +179,7 @@ class Evaluator:
             b = imgs.shape[0]
             placement, photometric = placement_fn(b, gen), photometric_fn(b, gen)
             if rgb is None:
-                scenes = imgs
+                scenes = apply_camera(imgs, photometric, gen)
             else:
                 scenes, _ = render_scenes(imgs, rgb, alpha, placement, photometric, self.eot.gamut, gen)
             if post is not None:
@@ -184,18 +191,21 @@ class Evaluator:
             prob_sum += float(probs[:, t_idx].sum())
             was_right = clean[start:stop] == labels
             correct_clean += int(was_right.sum())
-            disrupted += int((was_right & (pred != labels)).sum())
+            lost = was_right & (pred != labels)
+            disrupted += int(lost.sum())
+            other_label += int((lost & (pred != t_idx)).sum())
         return Metrics(
             success_rate=hits / n_total,
             top5_rate=top5 / n_total,
             target_prob=prob_sum / n_total,
             disruption_rate=disrupted / max(1, correct_clean),
+            other_label_rate=other_label / max(1, correct_clean),
             n=n_total,
         )
 
     # -- condition builders ------------------------------------------------
 
-    def _fixed_placement(self, scale: float, angle_deg: float | None = None, tilt: float = 0.0):
+    def _fixed_placement(self, scale: float, angle_deg: float | None = None, tilt_deg: float = 0.0):
         def fn(n: int, gen: torch.Generator) -> Placement:
             if angle_deg is None:
                 angle = (torch.rand(n, generator=gen) * 2 - 1) * math.pi
@@ -204,9 +214,9 @@ class Evaluator:
             reach = max(0.0, 1 - scale)
             center = (torch.rand(n, 2, generator=gen) * 2 - 1) * reach
             # Random tilt direction with fixed magnitude.
-            theta = torch.rand(n, generator=gen) * 2 * math.pi
-            tilt_xy = torch.stack([torch.cos(theta), torch.sin(theta)], 1) * tilt
-            return Placement(torch.full((n,), scale), angle, center, tilt_xy)
+            direction = torch.rand(n, generator=gen) * 2 * math.pi
+            tilt = tilt_vector(torch.full((n,), math.radians(tilt_deg)), direction)
+            return Placement(torch.full((n,), scale), angle, center, tilt)
         return fn
 
     @staticmethod
@@ -240,12 +250,14 @@ class Evaluator:
         return {"angles": list(s.grid_angles), "scales": list(s.grid_scales), "success_rate": grid}
 
     def sweep(self, model: VictimModel, sticker: Sticker, factor: str) -> dict:
+        if factor not in SWEEP_DESCRIPTIONS:
+            raise ValueError(f"Unknown sweep factor '{factor}'. Choose from: {', '.join(SWEEP_DESCRIPTIONS)}")
         s = self.settings
         rgb, alpha = sticker.render()
         values = s.sweeps[factor]
         results = []
         for v in values:
-            placement = self._fixed_placement(s.default_scale, None, v if factor == "perspective" else 0.0)
+            placement = self._fixed_placement(s.default_scale, None, v if factor == "tilt" else 0.0)
             post = None
 
             def photometric(n: int, gen: torch.Generator, v=v) -> Photometric:

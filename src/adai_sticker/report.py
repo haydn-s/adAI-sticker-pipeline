@@ -34,7 +34,7 @@ SWEEP_TITLES = {
     "contrast": ("Contrast", "contrast ×"),
     "blur": ("Blur", "blur σ (px)"),
     "noise": ("Sensor noise", "noise σ"),
-    "perspective": ("Viewing angle", "perspective tilt"),
+    "tilt": ("Viewing angle", "degrees from head-on"),
     "jpeg": ("JPEG compression", "quality"),
     "color_cast": ("Color cast", "cast strength"),
 }
@@ -276,12 +276,38 @@ def describe_grid(grid: dict) -> list[str]:
     by_angle = data.mean(0)
     worst = int(np.argmin(by_angle))
     best = int(np.argmax(by_angle))
+    size_effect, angle_effect = np.ptp(by_scale), np.ptp(by_angle)
+    if max(size_effect, angle_effect) < 0.05:
+        comparison = "Neither size nor rotation makes much difference"
+    elif abs(size_effect - angle_effect) < 0.05:
+        comparison = "Rotation matters about as much as size"
+    else:
+        comparison = f"Rotation matters {'less' if angle_effect < size_effect else 'more'} than size"
     lines.append(
-        f"Rotation matters less than size: averaged over sizes, success ranges from "
+        f"{comparison}: averaged over sizes, success ranges from "
         f"{_pct(by_angle[worst])} (at {grid['angles'][worst]:g}°) to {_pct(by_angle[best])} "
         f"(at {grid['angles'][best]:g}°)."
     )
     return lines
+
+
+def describe_disruption(target: str, sticker: dict, no_sticker: dict) -> str:
+    """How often the right answer was lost, split into the target and other wrong labels."""
+    return (
+        f"The model lost its correct answer on {_pct(sticker['disruption_rate'])} of the photos it "
+        f'otherwise gets right. That includes photos relabeled "{target}"; on '
+        f"{_pct(sticker['other_label_rate'])} it switched to some other wrong label. The simulated "
+        f"camera alone, with no sticker, costs it {_pct(no_sticker['disruption_rate'])}."
+    )
+
+
+def describe_attention(explanation: dict) -> str:
+    ex = explanation
+    return (
+        f"The sticker covers {_pct(ex['sticker_area'])} of each photo and receives "
+        f"**{_pct(ex['share_on_sticker'])}** of the model's attention ({ex['method']}) for the "
+        f"target class: {ex['ratio']:.1f}x what its size alone would predict."
+    )
 
 
 def markdown_report(summary: dict) -> str:
@@ -296,17 +322,14 @@ def markdown_report(summary: dict) -> str:
     L.append("")
     L.append(
         f"**Bottom line:** across {head['n']} held-out photos with random size, rotation, position, "
-        f"lighting, blur and print color drift, {model_name(primary)} labeled the scene "
+        f"viewing angle, lighting, blur and print color drift, {model_name(primary)} labeled the scene "
         f'**"{t}" {_pct(head["success_rate"])}** of the time with this sticker, versus '
         f'{_pct(controls["no sticker"]["success_rate"])} with no sticker and '
         f'{_pct(controls["random-noise sticker"]["success_rate"])} with a random-noise sticker of the '
         "same shape."
     )
     L.append("")
-    L.append(
-        f"Even when the target label wasn't reached, the sticker made the model lose a correct answer "
-        f"{_pct(head['disruption_rate'])} of the time."
-    )
+    L.append(describe_disruption(t, head, controls["no sticker"]))
     L.append("")
     L.append("![Report card](report_card.png)")
     L.append("")
@@ -377,14 +400,9 @@ def markdown_report(summary: dict) -> str:
         L.append("![Transfer](fig_transfer.png)")
         L.append("")
     if "explanation" in summary:
-        ex = summary["explanation"]
         L.append("## Where the model looks")
         L.append("")
-        L.append(
-            f"The sticker covers {_pct(ex['sticker_area'])} of each photo but receives "
-            f"**{_pct(ex['share_on_sticker'])}** of the model's attention ({ex['method']}) for the "
-            f"target class — {ex['ratio']:.1f}x more than its size alone would predict."
-        )
+        L.append(describe_attention(summary["explanation"]))
         L.append("")
         L.append("![Grad-CAM](fig_gradcam.png)")
         L.append("")

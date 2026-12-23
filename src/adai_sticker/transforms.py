@@ -6,7 +6,7 @@ working when it is printed, stuck somewhere, and photographed. Each simulated
 photo is built in three differentiable stages:
 
 1. **Print**   — color gain/offset jitter and gamut compression on the sticker.
-2. **Place**   — scale, rotation, position and a perspective tilt (a homography),
+2. **Place**   — scale, rotation, position and a viewing angle (a homography),
    then alpha-composited onto a background photo.
 3. **Camera**  — brightness, contrast, blur and sensor noise on the whole scene.
 
@@ -27,7 +27,7 @@ import torch.nn.functional as F
 class EOTConfig:
     scale: tuple[float, float] = (0.25, 0.45)  # sticker width / image width
     rotation: float = 180.0  # max |degrees|
-    perspective: float = 0.25  # max homography tilt term
+    max_tilt: float = 45.0  # steepest viewing angle in degrees (0 = seen head-on)
     print_gain: float = 0.08  # per-channel color gain jitter (printer drift)
     print_offset: float = 0.04  # per-channel additive jitter
     gamut: tuple[float, float] = (0.04, 0.96)  # printable range the inks reach
@@ -36,8 +36,18 @@ class EOTConfig:
     blur_sigma: tuple[float, float] = (0.0, 1.2)  # in output pixels
     noise_std: float = 0.03
 
+    def __post_init__(self) -> None:
+        if not 0 <= self.max_tilt < 90:
+            raise ValueError(f"max_tilt must be at least 0 and below 90 degrees, got {self.max_tilt}")
+
     def to_dict(self) -> dict:
         return asdict(self)
+
+
+# Distance from the camera to a sticker, in half-widths of the scene at that distance. This
+# is a 60 degree field of view, typical of a phone camera. It sets how strongly a tilted
+# sticker's near edge looks larger than its far edge.
+CAMERA_DISTANCE = 1 / math.tan(math.radians(30))
 
 
 @dataclass
@@ -47,7 +57,7 @@ class Placement:
     scale: torch.Tensor
     angle: torch.Tensor  # radians
     center: torch.Tensor  # (B, 2) in normalized [-1, 1] scene coords
-    tilt: torch.Tensor  # (B, 2) homography perspective terms
+    tilt: torch.Tensor  # (B, 2) viewing angle in radians x the direction that leans away
 
 
 @dataclass
@@ -66,12 +76,18 @@ def _uniform(n: int, lo: float, hi: float, gen: torch.Generator | None) -> torch
     return torch.rand(n, generator=gen) * (hi - lo) + lo
 
 
+def tilt_vector(angle: torch.Tensor, direction: torch.Tensor) -> torch.Tensor:
+    """(B, 2) tilt from viewing angles and in-plane directions, both in radians."""
+    return torch.stack([torch.cos(direction), torch.sin(direction)], dim=1) * angle[:, None]
+
+
 def sample_placement(n: int, cfg: EOTConfig, gen: torch.Generator | None = None) -> Placement:
     scale = _uniform(n, *cfg.scale, gen)
     angle = _uniform(n, -1.0, 1.0, gen) * math.radians(cfg.rotation)
     reach = (1 - scale).clamp_min(0)[:, None]
     center = (torch.rand(n, 2, generator=gen) * 2 - 1) * reach
-    tilt = (torch.rand(n, 2, generator=gen) * 2 - 1) * cfg.perspective
+    amount, direction = torch.rand(n, 2, generator=gen).unbind(1)
+    tilt = tilt_vector(amount * math.radians(cfg.max_tilt), direction * 2 * math.pi)
     return Placement(scale, angle, center, tilt)
 
 
@@ -108,8 +124,12 @@ def apply_print(rgb: torch.Tensor, p: Photometric, gamut: tuple[float, float]) -
 def _inverse_homography(pl: Placement, ref: torch.Tensor) -> torch.Tensor:
     """3x3 maps from scene coords back to sticker coords, one per image.
 
-    Forward map (sticker -> scene) is T @ R @ S @ P where P adds the perspective
-    tilt; we build its inverse analytically: P^-1 @ S^-1 @ R^-1 @ T^-1.
+    Forward map (sticker -> scene) is T @ R @ S @ P, where P turns the flat sticker
+    away from the camera. Tilted by ``a`` along unit direction ``d``, a point ``x`` keeps
+    its position across ``d``, shrinks by cos(a) along ``d``, and is divided by its
+    relative depth 1 + (scale / CAMERA_DISTANCE) * sin(a) * (x . d). We build the inverse
+    analytically: P^-1 @ S^-1 @ R^-1 @ T^-1. (The slightly different angle at which a
+    camera sees off-center stickers is ignored.)
     """
     n = pl.scale.shape[0]
     s, a = _to(pl.scale, ref), _to(pl.angle, ref)
@@ -123,8 +143,11 @@ def _inverse_homography(pl: Placement, ref: torch.Tensor) -> torch.Tensor:
     r_inv[:, 0, 0], r_inv[:, 0, 1], r_inv[:, 1, 0], r_inv[:, 1, 1] = cos, sin, -sin, cos
     s_inv = eye.clone()
     s_inv[:, 0, 0], s_inv[:, 1, 1] = 1 / s, 1 / s
+    angle = t.norm(dim=1)
+    d = t / angle.clamp_min(1e-9)[:, None]
     p_inv = eye.clone()
-    p_inv[:, 2, 0], p_inv[:, 2, 1] = -t[:, 0], -t[:, 1]
+    p_inv[:, :2, :2] += (1 / torch.cos(angle) - 1)[:, None, None] * d[:, :, None] * d[:, None, :]
+    p_inv[:, 2, :2] = -(s / CAMERA_DISTANCE * torch.tan(angle))[:, None] * d
     return p_inv @ s_inv @ r_inv @ t_inv
 
 
@@ -187,7 +210,8 @@ def apply_camera(
     x = (x - mean) * _to(p.contrast, x)[:, None, None, None] + mean
     x = x * _to(p.brightness, x)[:, None, None, None]
     if float(p.noise_std.max()) > 0:
-        noise = torch.randn(x.shape, generator=gen).to(x) if gen is not None else torch.randn_like(x)
+        noise = (torch.randn_like(x) if gen is None
+                 else torch.randn(x.shape, generator=gen, device=gen.device).to(x))
         x = x + noise * _to(p.noise_std, x)[:, None, None, None]
     return x.clamp(0, 1)
 

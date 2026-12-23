@@ -86,6 +86,7 @@ def optimize_sticker(
     targets = [m.class_index(target) for m in models]
     backgrounds = backgrounds.without_label(target.imagenet_index)
     gen = torch.Generator().manual_seed(cfg.seed)
+    noise_gen = torch.Generator(device=device).manual_seed(cfg.seed)  # on-device: noise is large
     printable = printable_colors().to(device)
     use_nps = cfg.nps_weight > 0 and not sticker.uses_palette and sticker.design.cover_mode != "blend"
 
@@ -104,7 +105,7 @@ def optimize_sticker(
         placement = sample_placement(cfg.batch_size, cfg.eot, gen)
         photometric = sample_photometric(cfg.batch_size, cfg.eot, gen)
         rgb, alpha = sticker()
-        scenes, _ = render_scenes(bg, rgb, alpha, placement, photometric, cfg.eot.gamut)
+        scenes, _ = render_scenes(bg, rgb, alpha, placement, photometric, cfg.eot.gamut, noise_gen)
 
         attack = torch.zeros((), device=device)
         probs = torch.zeros(cfg.batch_size, device=device)

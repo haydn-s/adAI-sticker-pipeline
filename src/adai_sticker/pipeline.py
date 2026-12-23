@@ -81,6 +81,8 @@ class StickerRequest:
         ev = dict(d.get("eval", {}))
         if "sweeps" in ev:
             ev["sweeps"] = {k: tuple(v) for k, v in ev["sweeps"].items()}
+            if ev["sweeps"].pop("perspective", None):  # saved before viewing angles were in degrees
+                ev["sweeps"].setdefault("tilt", EvalSettings().sweeps["tilt"])
         return cls(
             target=d["target"],
             models=list(d.get("models", ["resnet50"])),

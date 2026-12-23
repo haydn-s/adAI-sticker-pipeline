@@ -15,7 +15,7 @@ from adai_sticker.labels import BlockedTargetError, resolve_target
 from adai_sticker.losses import target_loss
 from adai_sticker.optimize import AttackConfig, optimize_sticker
 from adai_sticker.sticker import Sticker, StickerDesign
-from adai_sticker.transforms import neutral_photometric, render_scenes, sample_placement
+from adai_sticker.transforms import EOTConfig, neutral_photometric, render_scenes, sample_placement
 
 from .conftest import TinyClassifier
 
@@ -54,6 +54,62 @@ def test_evaluator_battery_shapes(tiny_model):
     assert set(out["sweeps"]) == {"brightness", "jpeg"}
     for m in out["controls"].values():
         assert 0 <= m["success_rate"] <= 1 and m["n"] == 8
+
+
+def test_no_sticker_control_goes_through_the_simulated_camera(tiny_model):
+    """The control must be the same scene minus the sticker, not an untouched photo."""
+    seen = []
+
+    class Recorder(TinyClassifier):
+        def forward(self, images):
+            seen.append(images.clone())
+            return super().forward(images)
+
+    model = Recorder().eval()
+    ev = Evaluator(BackgroundSet.synthetic(8, 72), resolve_target("toaster"), SMALL_EVAL)
+    ev.clean_predictions(model)
+    invisible = torch.zeros(1, 1, 32, 32)
+    conditions = ev._random_conditions()
+    seen.clear()
+    ev.measure(model, None, None, *conditions)
+    ev.measure(model, torch.rand(1, 3, 32, 32), invisible, *conditions)
+    control, invisible_sticker = seen
+    assert torch.allclose(control, invisible_sticker, atol=1e-5)
+    photos = BackgroundSet.center(ev.backgrounds.images, SMALL_EVAL.scene_size).float() / 255
+    assert not torch.allclose(control, photos, atol=1e-2)
+
+
+def test_metrics_separate_the_target_from_other_wrong_labels():
+    """'Lost to another label' must not count photos that were relabeled as the target."""
+    target = resolve_target("toaster")
+
+    class Scripted(TinyClassifier):
+        calls = 0
+
+        def forward(self, images):
+            # First pass (clean photos): all correct. Then: 2 target, 1 other wrong, 1 correct.
+            labels = [0, 0, 0, 0] if self.calls == 0 else [target.imagenet_index] * 2 + [7, 0]
+            self.calls += 1
+            return torch.nn.functional.one_hot(torch.tensor(labels), 1000).float() * 20
+
+    photos = BackgroundSet(torch.zeros(4, 3, 72, 72, dtype=torch.uint8), torch.zeros(4).long(), "test")
+    ev = Evaluator(photos, target, EvalSettings(n_images=4, batch_size=4))
+    m = ev.measure(Scripted().eval(), None, None, *ev._random_conditions())
+    assert (m.success_rate, m.disruption_rate, m.other_label_rate) == (0.5, 0.75, 0.25)
+
+
+def test_same_seed_makes_the_same_sticker(tiny_model):
+    """Training must not depend on random state left over from whatever ran before."""
+    def make(leftover_seed: int, seed: int = 0) -> torch.Tensor:
+        torch.manual_seed(leftover_seed)
+        sticker = Sticker(StickerDesign(resolution=32), seed=0)
+        cfg = AttackConfig(steps=5, batch_size=4, scene_size=64, seed=seed)
+        optimize_sticker(sticker, [tiny_model], resolve_target("toaster"),
+                         BackgroundSet.synthetic(8, 64), cfg)
+        return sticker.render()[0]
+
+    assert torch.equal(make(1), make(2))
+    assert not torch.equal(make(1), make(1, seed=1))
 
 
 def test_gradcam_and_attention_share(tiny_model):
@@ -124,3 +180,23 @@ def test_request_from_dict_ignores_retired_settings():
     with pytest.warns(UserWarning, match="palette_temperature"):
         req = pipeline.StickerRequest.from_dict(d)
     assert req.attack.steps == 1000 and isinstance(req.attack.eot.scale, tuple)
+
+
+def test_request_from_before_tilt_was_in_degrees_gets_the_new_angles():
+    d = pipeline.StickerRequest(target="toaster").to_dict()
+    del d["attack"]["eot"]["max_tilt"], d["eval"]["sweeps"]["tilt"]
+    d["attack"]["eot"]["perspective"] = 0.25
+    d["eval"]["sweeps"]["perspective"] = [0.0, 0.25, 0.5]
+    with pytest.warns(UserWarning, match="perspective"):
+        req = pipeline.StickerRequest.from_dict(d)
+    assert req.attack.eot.max_tilt == EOTConfig().max_tilt
+    assert "perspective" not in req.eval.sweeps
+    assert req.eval.sweeps["tilt"] == EvalSettings().sweeps["tilt"]
+
+
+def test_unknown_sweep_factor_is_refused(tiny_model):
+    """A misspelled factor would otherwise be reported as 'no effect'."""
+    settings = EvalSettings(n_images=4, batch_size=4, sweeps={"perspective": (0.0, 0.5)})
+    ev = Evaluator(BackgroundSet.synthetic(4, 72), resolve_target("toaster"), settings)
+    with pytest.raises(ValueError, match="perspective"):
+        ev.sweep(tiny_model, Sticker(StickerDesign(resolution=32)), "perspective")

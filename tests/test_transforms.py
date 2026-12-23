@@ -40,6 +40,44 @@ def test_rotation_preserves_area():
     assert a45.mean().item() == pytest.approx(a0.mean().item(), rel=0.05)
 
 
+def _tilted_area(degrees, direction, scale=0.4):
+    t = math.radians(degrees)
+    tilt = (t * math.cos(direction), t * math.sin(direction))
+    _, a = place(torch.zeros(1, 3, 256, 256), torch.ones(1, 3, 64, 64), torch.ones(1, 1, 64, 64),
+                 _placement(1, scale=scale, tilt=tilt))
+    return a.mean().item()
+
+
+@pytest.mark.parametrize("degrees", [15, 30, 45, 60])
+def test_tilting_shrinks_the_sticker_like_a_real_one(degrees):
+    """A sticker seen at an angle covers about cos(angle) of its head-on area, never more."""
+    for direction in (0.0, 0.7, math.pi / 2, 4.0):
+        ratio = _tilted_area(degrees, direction) / _tilted_area(0, direction)
+        assert ratio == pytest.approx(math.cos(math.radians(degrees)), abs=0.05)
+
+
+def test_tilt_makes_the_near_edge_larger():
+    """Perspective: a sticker tilted sideways has one vertical edge taller than the other."""
+    _, a = place(torch.zeros(1, 3, 256, 256), torch.ones(1, 3, 64, 64), torch.ones(1, 1, 64, 64),
+                 _placement(1, scale=0.5, tilt=(math.radians(50), 0.0)))
+    heights = (a[0, 0] > 0.5).sum(0)
+    cols = torch.nonzero(heights).flatten()
+    assert heights[cols[2]] > heights[cols[-3]] * 1.15
+
+
+def test_sampled_tilts_stay_within_the_limit_and_point_every_way():
+    tilt = sample_placement(4000, EOTConfig(max_tilt=45.0), torch.Generator().manual_seed(0)).tilt
+    degrees = torch.rad2deg(tilt.norm(dim=1))
+    assert degrees.max().item() <= 45.001 and degrees.mean().item() == pytest.approx(22.5, abs=1)
+    assert tilt.mean(0).abs().max().item() < 0.02
+
+
+@pytest.mark.parametrize("max_tilt", [-1.0, 90.0])
+def test_impossible_tilt_limits_are_rejected(max_tilt):
+    with pytest.raises(ValueError, match="max_tilt"):
+        EOTConfig(max_tilt=max_tilt)
+
+
 def test_offset_moves_sticker():
     bg = torch.zeros(1, 3, 100, 100)
     rgb, alpha = torch.ones(1, 3, 10, 10), torch.ones(1, 1, 10, 10)
